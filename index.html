@@ -1,0 +1,236 @@
+<index.html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Ruby Stand Live — Paiement & Livraison</title>
+  <style>
+    body{font-family:Arial,Helvetica,sans-serif;background:#f8fafc;margin:0;padding:20px}
+    .wrap{max-width:900px;margin:0 auto;background:#fff;padding:24px;border-radius:14px;box-shadow:0 5px 18px rgba(0,0,0,0.08)}
+    h1{text-align:center;color:#222;margin-bottom:20px}
+    label{display:block;margin-top:10px;font-weight:600}
+    input,select,button{width:100%;padding:10px;margin-top:6px;border:1px solid #ddd;border-radius:8px;box-sizing:border-box}
+    .grid{display:grid;grid-template-columns:1fr 300px;gap:20px}
+    .box{padding:14px;background:#fff;border:1px solid #eee;border-radius:10px}
+    .summary{font-size:16px}
+    .row{display:flex;justify-content:space-between;margin-top:8px}
+    .total{font-weight:700;font-size:1.3rem;margin-top:12px}
+    button.submit-btn{background:#c20a5d;color:#fff;border:none;padding:10px 14px;border-radius:8px;cursor:pointer;width:100%;font-size:15px}
+    #paypal-button-container{margin-top:15px}
+    .note{font-size:13px;color:#555;margin-top:10px}
+    @media(max-width:850px){.grid{grid-template-columns:1fr}}
+    a.btn-link{display:inline-block;margin-top:8px;padding:8px 10px;background:#f0f0f0;color:#333;text-align:center;border-radius:6px;text-decoration:none;font-size:14px}
+    a.btn-link:hover{background:#e5e5e5}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>Ruby Stand Live — Paiement</h1>
+
+    <form id="orderForm" action="https://formspree.io/f/xdkwvbek" method="POST">
+      <div class="grid">
+        <div class="box">
+          <label>Référence commande</label>
+          <input name="reference" id="reference" placeholder="Ex: RUBY123" required />
+
+          <label>Prix du produit (€)</label>
+          <input name="price" id="price" type="number" step="0.01" placeholder="Ex: 25.00" required />
+
+          <label>Nom d’utilisateur TikTok</label>
+          <input name="tiktok" id="tiktok" placeholder="@moncompte" required />
+
+          <label>Prénom</label>
+          <input name="prenom" id="prenom" required />
+
+          <label>Nom</label>
+          <input name="nom" id="nom" required />
+
+          <label>Téléphone ou e-mail</label>
+          <input name="contact" id="contact" placeholder="06... ou mail@exemple.com" required />
+
+          <label>Pays</label>
+          <select name="pays" id="country" required>
+            <option value="">-- Choisir un pays --</option>
+            <option value="FR">France</option>
+            <option value="BE">Belgique</option>
+            <option value="DE">Allemagne</option>
+            <option value="IT">Italie</option>
+            <option value="ES">Espagne</option>
+            <option value="NL">Pays-Bas</option>
+          </select>
+
+          <label>Ville</label>
+          <input name="ville" id="city" required />
+
+          <label>Code postal</label>
+          <input name="code_postal" id="postal" required />
+
+          <label>Adresse complète</label>
+          <input name="adresse" id="address" placeholder="Rue, bâtiment, appartement..." required />
+
+          <hr style="margin:16px 0;border:none;border-top:1px solid #eee">
+
+          <label>Transporteur</label>
+          <select name="transporteur" id="carrier" required>
+            <option value="">-- Choisir un transporteur --</option>
+            <option value="colissimo">Colissimo (à domicile)</option>
+            <option value="mondialrelay">Mondial Relay</option>
+          </select>
+
+          <p id="colissimoInfo" style="display:none;font-size:13px;color:#555;margin-top:4px;">
+            📦 Livraison Colissimo directement à votre domicile.
+          </p>
+
+          <div id="deliveryTypeBox" style="display:none;">
+            <label>Type de livraison (Mondial Relay)</label>
+            <select name="type_livraison" id="deliveryType">
+              <option value="point">Point relais</option>
+              <option value="home">Domicile</option>
+            </select>
+
+            <label id="relayLabel" style="display:block;margin-top:10px;">Point de relais choisi</label>
+            <input name="point_relais" id="relayPoint" placeholder="Nom ou adresse du point relais" />
+
+            <p style="font-size:13px;color:#555;margin-top:6px;">
+              ℹ️ Rendez-vous sur le site officiel Mondial Relay pour trouver le point relais le plus proche,
+              puis copiez/collez ici le nom ou l’adresse du point choisi.
+            </p>
+
+            <a class="btn-link" href="https://www.mondialrelay.fr/trouver-le-point-relais-le-plus-proche-de-chez-moi/" target="_blank">
+              🔍 Ouvrir la carte Mondial Relay
+            </a>
+          </div>
+        </div>
+
+        <div class="box summary">
+          <div class="row"><span>Produit</span><span id="productPrice">0.00 €</span></div>
+          <div class="row"><span>Livraison</span><span id="shippingPrice">0.00 €</span></div>
+          <div class="row total"><span>Total</span><span id="total">0.00 €</span></div>
+
+          <div id="paypal-button-container"></div>
+
+          <button class="submit-btn" type="submit">Envoyer et afficher le paiement</button>
+          <p class="note">PayPal accepte aussi les cartes bancaires 💳</p>
+        </div>
+      </div>
+    </form>
+  </div>
+
+  <script src="https://www.paypal.com/sdk/js?client-id=AZzgcx4vB44x5TSfE_ljEZZh3L5PRiiIyeqY-sSqoQtvIUCaqNljRzA6LvQ-kSgJrYvAlBaeBN5sCHSo&currency=EUR&intent=capture&enable-funding=card"></script>
+
+  <script>
+    const RATES = {
+      colissimo: { FR:6.90, BE:9.50, DE:10.50, IT:11.90, ES:10.90, NL:9.50 },
+      mondialrelay: {
+        FR:{point:4.50,home:6.90},
+        BE:{point:6.50,home:8.90},
+        DE:{point:8.50,home:10.90},
+        IT:{point:9.50,home:11.90},
+        ES:{point:8.90,home:11.50},
+        NL:{point:6.90,home:9.50}
+      }
+    };
+
+    const form = document.getElementById('orderForm');
+    const carrier = document.getElementById('carrier');
+    const colissimoInfo = document.getElementById('colissimoInfo');
+    const deliveryBox = document.getElementById('deliveryTypeBox');
+    const deliveryType = document.getElementById('deliveryType');
+    const country = document.getElementById('country');
+    const price = document.getElementById('price');
+    const relayInput = document.getElementById('relayPoint');
+    const relayLabel = document.getElementById('relayLabel');
+    const productPrice = document.getElementById('productPrice');
+    const shippingPrice = document.getElementById('shippingPrice');
+    const totalPrice = document.getElementById('total');
+    const paypalContainer = document.getElementById('paypal-button-container');
+
+    function calc(){
+      const priceVal = parseFloat(price.value) || 0;
+      const c = country.value;
+      const car = carrier.value;
+      let shipping = 0;
+
+      // Calcul normal du transport
+      if(car === "colissimo" && RATES.colissimo[c]) shipping = RATES.colissimo[c];
+      if(car === "mondialrelay" && RATES.mondialrelay[c]){
+        shipping = RATES.mondialrelay[c][deliveryType.value];
+      }
+
+      // Livraison gratuite
+      if((c === "FR" && priceVal >= 50) || (c !== "FR" && priceVal >= 90)){
+        shipping = 0;
+      }
+
+      const total = priceVal + shipping;
+      productPrice.textContent = priceVal.toFixed(2)+' €';
+      shippingPrice.textContent = shipping.toFixed(2)+' €';
+      totalPrice.textContent = total.toFixed(2)+' €';
+      return total.toFixed(2);
+    }
+
+    carrier.addEventListener('change',()=>{
+      if(carrier.value === "colissimo"){
+        colissimoInfo.style.display = "block";
+        deliveryBox.style.display = "none";
+      } else if(carrier.value === "mondialrelay"){
+        colissimoInfo.style.display = "none";
+        deliveryBox.style.display = "block";
+      } else {
+        colissimoInfo.style.display = "none";
+        deliveryBox.style.display = "none";
+      }
+      calc();
+    });
+
+    deliveryType.addEventListener('change',()=>{
+      relayInput.required = (carrier.value === "mondialrelay" && deliveryType.value === "point");
+      if(deliveryType.value === 'home'){
+        relayInput.style.display = 'none';
+        relayLabel.style.display = 'none';
+      } else {
+        relayInput.style.display = 'block';
+        relayLabel.style.display = 'block';
+      }
+      calc();
+    });
+
+    [price, country].forEach(el=>el.addEventListener('input',calc));
+
+    form.addEventListener('submit', e=>{
+      e.preventDefault();
+      calc();
+      fetch(form.action, {
+        method: "POST",
+        body: new FormData(form),
+        headers: { 'Accept': 'application/json' }
+      }).then(()=>{
+        alert("✅ Informations envoyées, vous pouvez maintenant payer.");
+        renderPaypal();
+      }).catch(()=>{
+        alert("Erreur lors de l'envoi du formulaire.");
+      });
+    });
+
+    function renderPaypal(){
+      paypalContainer.innerHTML='';
+      if(typeof paypal==='undefined'){
+        paypalContainer.innerHTML='<div style="color:#b00">⚠️ PayPal non chargé</div>';
+        return;
+      }
+      const amount = calc();
+      paypal.Buttons({
+        createOrder:(data,actions)=>{
+          return actions.order.create({
+            purchase_units:[{ amount:{currency_code:'EUR',value:amount} }]
+          });
+        },
+        onApprove: async (data,actions)=>{
+          await actions.order.capture();
+          alert("✅ Paiement réussi !");
+        }
+      }).render('#paypal-button-container');
+    }
+  </script>
+</body>
+</html>
